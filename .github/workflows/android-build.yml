@@ -15,9 +15,6 @@ jobs:
     name: Build Debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: ./app
 
     steps:
       - name: Checkout repository
@@ -103,7 +100,7 @@ jobs:
           RUST_BACKTRACE: 1
         run: |
           echo "=== Starting cargo-apk2 build ==="
-          cargo apk2 build --target aarch64-linux-android --lib --verbose 2>&1 | tail -2000
+          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | tail -2000
 
       - name: Verify APK
         run: |
