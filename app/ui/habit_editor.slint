@@ -1,0 +1,188 @@
+// Habit Editor Component
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+import { Colors, HabitData, ScreenVariant } from "../src/main.slint";
+
+export component HabitEditor inherits Rectangle {
+    background: Colors.background;
+    width: 360px;
+    height: 100%;
+    property<HabitData> habit;
+    property<bool> is_new: true;
+    property<string> name_text: "";
+    property<string> description_text: "";
+    property<int> frequency_index: 0; // 0=Daily, 1=Weekly, 2=Monthly
+
+    callback navigate(ScreenVariant);
+    callback save_habit(HabitData);
+    callback delete_habit(HabitData);
+    callback go_back();
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top bar
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 60px;
+            padding: 0 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                TouchArea {
+                    Rectangle { padding: 8px; Text { text: "←"; font-size: 20px; color: Colors.text; } }
+                    clicked => {
+                        root.save_changes();
+                        root.go_back();
+                    }
+                }
+                VerticalLayout {
+                    width: 100%;
+                    Text {
+                        text: root.is_new ? "New Habit" : "Edit Habit";
+                        color: Colors.text;
+                        font-size: 18px;
+                        font-weight: 600;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: right;
+                    // Delete button
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 8px;
+                            padding: 8px;
+                            Text { text: "🗑️"; font-size: 16px; color: Colors.error; }
+                        }
+                        clicked => { root.delete_habit(root.habit); root.go_back(); }
+                    }
+                }
+            }
+        }
+
+        // Editor area
+        ScrollView {
+            VerticalLayout {
+                spacing: 16px;
+                padding: 16px;
+
+                // Name field
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    TextInput {
+                        text: root.name_text;
+                        placeholder: "Habit name (e.g., Exercise, Read, Meditate)";
+                        background: Colors.transparent;
+                        color: Colors.text;
+                        font-size: 20px;
+                        font-weight: 500;
+                        edited => { root.name_text = self.text; }
+                    }
+                }
+
+                // Description field
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    min-height: 100px;
+                    TextInput {
+                        text: root.description_text;
+                        placeholder: "Description (optional)";
+                        background: Colors.transparent;
+                        color: Colors.text;
+                        font-size: 16px;
+                        multiline: true;
+                        wrap: true;
+                        edited => { root.description_text = self.text; }
+                    }
+                }
+
+                // Frequency selector
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    VerticalLayout {
+                        spacing: 12px;
+                        Text { text: "Frequency"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            FreqButton { text: "Daily"; selected: root.frequency_index == 0; clicked => { root.frequency_index = 0; } }
+                            FreqButton { text: "Weekly"; selected: root.frequency_index == 1; clicked => { root.frequency_index = 1; } }
+                            FreqButton { text: "Monthly"; selected: root.frequency_index == 2; clicked => { root.frequency_index = 2; } }
+                        }
+                    }
+                }
+
+                // Stats preview (for existing habits)
+                if (!root.is_new) : Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 16px;
+                    VerticalLayout {
+                        spacing: 8px;
+                        Text { text: "Statistics"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                        HorizontalLayout {
+                            spacing: 20px;
+                            StatItem { label: "Current Streak"; value: "{root.habit.current_streak} days"; color: Colors.accent; }
+                            StatItem { label: "Longest Streak"; value: "{root.habit.longest_streak} days"; color: #3B82F6; }
+                        }
+                        HorizontalLayout {
+                            spacing: 20px;
+                            StatItem { label: "Completion Rate"; value: "{root.habit.completion_percentage}%"; color: #EC4899; }
+                            StatItem { label: "Total Check-ins"; value: "{root.habit.total_completed}"; color: #F59E0B; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function save_changes() {
+        root.habit.name = root.name_text;
+        root.habit.description = root.description_text;
+        root.habit.frequency = root.frequency_index == 0 ? "daily" : (root.frequency_index == 1 ? "weekly" : "monthly");
+        root.save_habit(root.habit);
+    }
+}
+
+component FreqButton {
+    property<string> text;
+    property<bool> selected: false;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? Colors.accent : Colors.elevated;
+            border-radius: 8px;
+            padding: 8px 16px;
+            Text { text: root.text; color: root.selected ? Colors.background : Colors.text; font-size: 12px; font-weight: 500; }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+component StatItem {
+    property<string> label;
+    property<string> value;
+    property<color> color;
+    width: 140px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        Text { text: root.label; color: Colors.text-secondary; font-size: 12px; }
+        Text { text: root.value; color: root.color; font-size: 18px; font-weight: 600; }
+    }
+}

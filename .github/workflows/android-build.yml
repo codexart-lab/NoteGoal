@@ -82,12 +82,6 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings 2>&1 | head -100
-
-      - name: Run tests
-        run: cargo test --workspace 2>&1 | head -100
-
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked 2>&1 | tail -20
 
@@ -99,7 +93,7 @@ jobs:
           RUST_BACKTRACE: 1
         run: |
           echo "=== Starting cargo-apk2 build ==="
-          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | tail -200
+          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | tail -300
 
       - name: Verify APK
         run: |

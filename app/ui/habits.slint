@@ -1,0 +1,230 @@
+// Habits Screen Component
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+import { Colors, HabitData, ScreenVariant } from "../src/main.slint";
+
+export component HabitsScreen inherits Rectangle {
+    background: Colors.background;
+    width: 360px;
+    height: 100%;
+    property<HabitData[]> habits: [];
+    property<bool> show_archived: false;
+
+    property<HabitData[]> active_habits: [for habit in self.habits : if (!habit.archived) habit];
+    property<HabitData[]> archived_habits: [for habit in self.habits : if (habit.archived) habit];
+
+    property<HabitData[]> display_habits: root.show_archived ? root.archived_habits : root.active_habits;
+
+    callback navigate(ScreenVariant);
+    callback create_habit();
+    callback edit_habit(HabitData);
+    callback delete_habit(HabitData);
+    callback check_in(HabitData);
+    callback toggle_archive(HabitData);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Header with tabs
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 48px;
+            HorizontalLayout {
+                TabButton { text: "Active"; selected: !root.show_archived; clicked => { root.show_archived = false; } }
+                TabButton { text: "Archived"; selected: root.show_archived; clicked => { root.show_archived = true; } }
+            }
+        }
+
+        // Habits list
+        ScrollView {
+            VerticalLayout {
+                spacing: 12px;
+                padding: 16px;
+
+                for habit in root.display_habits : HabitItem {
+                    habit: habit,
+                    is_archived: root.show_archived,
+                    on_edit => { root.edit_habit(habit); },
+                    on_delete => { root.delete_habit(habit); },
+                    on_check_in => { root.check_in(habit); },
+                    on_toggle_archive => { root.toggle_archive(habit); },
+                }
+
+                // Empty state
+                if (root.display_habits.length == 0) : Rectangle {
+                    background: Colors.transparent;
+                    height: 200px;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 16px;
+                        Text { text: "🔄"; font-size: 48px; color: Colors.text-secondary; }
+                        Text { text: root.show_archived ? "No archived habits" : "No habits yet"; color: Colors.text-secondary; font-size: 16px; }
+                        if (!root.show_archived) : TouchArea {
+                            Rectangle {
+                                background: Colors.accent;
+                                border-radius: 8px;
+                                padding: 12px 24px;
+                                Text { text: "Create Habit"; color: Colors.background; font-size: 14px; font-weight: 500; }
+                            }
+                            clicked => { root.create_habit(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // FAB
+        if (!root.show_archived) : Rectangle {
+            width: 360px;
+            height: 80px;
+            HorizontalLayout {
+                alignment: right;
+                padding: 0 16px;
+                TouchArea {
+                    Rectangle {
+                        background: Colors.accent;
+                        border-radius: 28px;
+                        width: 56px;
+                        height: 56px;
+                        HorizontalLayout { alignment: center; Text { text: "+"; color: Colors.background; font-size: 28px; font-weight: 600; } }
+                    }
+                    clicked => { root.create_habit(); }
+                }
+            }
+        }
+    }
+}
+
+component HabitItem {
+    property<HabitData> habit;
+    property<bool> is_archived: false;
+    callback on_edit(HabitData);
+    callback on_delete(HabitData);
+    callback on_check_in(HabitData);
+    callback on_toggle_archive(HabitData);
+
+    height: 120px;
+    TouchArea {
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: root.habit.completed_today ? Colors.accent : Colors.border;
+            border-radius: 12px;
+            padding: 16px;
+            VerticalLayout {
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    // Streak indicator
+                    Rectangle {
+                        background: Colors.elevated;
+                        border-radius: 16px;
+                        width: 60px;
+                        height: 60px;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text { text: "{root.habit.current_streak}"; color: Colors.accent; font-size: 20px; font-weight: 700; }
+                            Text { text: "day streak"; color: Colors.text-secondary; font-size: 10px; }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text {
+                            text: root.habit.name;
+                            color: Colors.text;
+                            font-size: 18px;
+                            font-weight: 600;
+                        }
+                        Text {
+                            text: "{root.habit.frequency} • {root.habit.completion_percentage}% this month";
+                            color: Colors.text-secondary;
+                            font-size: 12px;
+                        }
+                    }
+                    HorizontalLayout { alignment: right; }
+                }
+                // Check-in button
+                if (!root.is_archived && !root.habit.completed_today) : TouchArea {
+                    Rectangle {
+                        background: Colors.accent;
+                        border-radius: 8px;
+                        padding: 12px;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 8px;
+                            Text { text: "✓"; color: Colors.background; font-size: 18px; font-weight: 600; }
+                            Text { text: "Mark Complete"; color: Colors.background; font-size: 14px; font-weight: 500; }
+                        }
+                    }
+                    clicked => { root.on_check_in(root.habit); }
+                }
+                // Archived state
+                if (root.habit.completed_today) : Text {
+                    text: "✓ Completed today";
+                    color: Colors.accent;
+                    font-size: 14px;
+                    font-weight: 500;
+                }
+                if (root.is_archived) : Text {
+                    text: "Archived";
+                    color: Colors.text-secondary;
+                    font-size: 14px;
+                }
+                // Actions
+                HorizontalLayout {
+                    alignment: right;
+                    spacing: 8px;
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "✏️"; font-size: 16px; }
+                        }
+                        clicked => { root.on_edit(root.habit); }
+                    }
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: root.is_archived ? "↩️" : "📦"; font-size: 16px; }
+                        }
+                        clicked => { root.on_toggle_archive(root.habit); }
+                    }
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "🗑️"; font-size: 16px; color: Colors.error; }
+                        }
+                        clicked => { root.on_delete(root.habit); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component TabButton {
+    property<string> text;
+    property<bool> selected: false;
+    width: 180px;
+    height: 48px;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? Colors.accent : Colors.transparent;
+            border-radius: 8px;
+            margin: 4px;
+            VerticalLayout {
+                alignment: center;
+                Text { text: root.text; color: root.selected ? Colors.background : Colors.text-secondary; font-size: 12px; font-weight: 500; }
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
