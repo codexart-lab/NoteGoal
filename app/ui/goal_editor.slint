@@ -1,0 +1,261 @@
+// Goal Editor Component
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+import { Colors, GoalData, ScreenVariant } from "../src/main.slint";
+
+export component GoalEditor inherits Rectangle {
+    background: Colors.background;
+    width: 360px;
+    height: 100%;
+    property<GoalData> goal;
+    property<bool> is_new: true;
+    property<string> title_text: "";
+    property<string> description_text: "";
+    property<int> progress_value: 0;
+    property<int> priority_index: 0; // 0=Low, 1=Medium, 2=High
+    property<int> type_index: 0; // 0=Daily, 1=Weekly, 2=Monthly, 3=Long-term
+
+    callback navigate(ScreenVariant);
+    callback save_goal(GoalData);
+    callback delete_goal(GoalData);
+    callback go_back();
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top bar
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 60px;
+            padding: 0 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                TouchArea {
+                    Rectangle { padding: 8px; Text { text: "←"; font-size: 20px; color: Colors.text; } }
+                    clicked => {
+                        root.save_changes();
+                        root.go_back();
+                    }
+                }
+                VerticalLayout {
+                    width: 100%;
+                    Text {
+                        text: root.is_new ? "New Goal" : "Edit Goal";
+                        color: Colors.text;
+                        font-size: 18px;
+                        font-weight: 600;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: right;
+                    // Delete button
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 8px;
+                            padding: 8px;
+                            Text { text: "🗑️"; font-size: 16px; color: Colors.error; }
+                        }
+                        clicked => { root.delete_goal(root.goal); root.go_back(); }
+                    }
+                }
+            }
+        }
+
+        // Editor area
+        ScrollView {
+            VerticalLayout {
+                spacing: 16px;
+                padding: 16px;
+
+                // Title field
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    TextInput {
+                        text: root.title_text;
+                        placeholder: "Goal title";
+                        background: Colors.transparent;
+                        color: Colors.text;
+                        font-size: 20px;
+                        font-weight: 500;
+                        edited => { root.title_text = self.text; }
+                    }
+                }
+
+                // Description field
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    min-height: 100px;
+                    TextInput {
+                        text: root.description_text;
+                        placeholder: "Description (optional)";
+                        background: Colors.transparent;
+                        color: Colors.text;
+                        font-size: 16px;
+                        multiline: true;
+                        wrap: true;
+                        edited => { root.description_text = self.text; }
+                    }
+                }
+
+                // Goal type selector
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    VerticalLayout {
+                        spacing: 12px;
+                        Text { text: "Type"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            TypeButton { text: "Daily"; selected: root.type_index == 0; clicked => { root.type_index = 0; } }
+                            TypeButton { text: "Weekly"; selected: root.type_index == 1; clicked => { root.type_index = 1; } }
+                            TypeButton { text: "Monthly"; selected: root.type_index == 2; clicked => { root.type_index = 2; } }
+                            TypeButton { text: "Long-term"; selected: root.type_index == 3; clicked => { root.type_index = 3; } }
+                        }
+                    }
+                }
+
+                // Priority selector
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    VerticalLayout {
+                        spacing: 12px;
+                        Text { text: "Priority"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            PriorityButton { text: "Low"; color: #6B7280; selected: root.priority_index == 0; clicked => { root.priority_index = 0; } }
+                            PriorityButton { text: "Medium"; color: #F59E0B; selected: root.priority_index == 1; clicked => { root.priority_index = 1; } }
+                            PriorityButton { text: "High"; color: #EF4444; selected: root.priority_index == 2; clicked => { root.priority_index = 2; } }
+                        }
+                    }
+                }
+
+                // Date pickers (simplified - using text input for now)
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    VerticalLayout {
+                        spacing: 12px;
+                        Text { text: "Dates"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Rectangle {
+                                background: Colors.elevated;
+                                border-radius: 8px;
+                                padding: 12px;
+                                width: 150px;
+                                VerticalLayout {
+                                    Text { text: "Start"; color: Colors.text-secondary; font-size: 12px; }
+                                    TextInput { text: root.goal.start_date; background: Colors.transparent; color: Colors.text; font-size: 16px; edited => { root.goal.start_date = self.text; } }
+                                }
+                            }
+                            Rectangle {
+                                background: Colors.elevated;
+                                border-radius: 8px;
+                                padding: 12px;
+                                width: 150px;
+                                VerticalLayout {
+                                    Text { text: "Target"; color: Colors.text-secondary; font-size: 12px; }
+                                    TextInput { text: root.goal.target_date; background: Colors.transparent; color: Colors.text; font-size: 16px; edited => { root.goal.target_date = self.text; } }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Progress slider
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    VerticalLayout {
+                        spacing: 8px;
+                        HorizontalLayout {
+                            Text { text: "Progress"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                            HorizontalLayout { alignment: right; Text { text: "{root.progress_value}%"; color: Colors.accent; font-size: 16px; font-weight: 600; } }
+                        }
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 4px;
+                            height: 8px;
+                            HorizontalLayout {
+                                Rectangle {
+                                    background: Colors.accent;
+                                    border-radius: 4px;
+                                    width: root.progress_value * 3px;
+                                }
+                            }
+                        }
+                        // Simulated slider (touch to increment)
+                        TouchArea {
+                            Rectangle { height: 40px; }
+                            clicked => { root.progress_value = (root.progress_value + 10) % 110; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function save_changes() {
+        root.goal.title = root.title_text;
+        root.goal.description = root.description_text;
+        root.goal.progress = root.progress_value;
+        root.goal.goal_type = root.type_index == 0 ? "daily" : (root.type_index == 1 ? "weekly" : (root.type_index == 2 ? "monthly" : "long_term"));
+        root.goal.priority = root.priority_index;
+        root.save_goal(root.goal);
+    }
+}
+
+component TypeButton {
+    property<string> text;
+    property<bool> selected: false;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? Colors.accent : Colors.elevated;
+            border-radius: 8px;
+            padding: 8px 16px;
+            Text { text: root.text; color: root.selected ? Colors.background : Colors.text; font-size: 12px; font-weight: 500; }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+component PriorityButton {
+    property<string> text;
+    property<color> color;
+    property<bool> selected: false;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? root.color : Colors.elevated;
+            border-radius: 8px;
+            padding: 8px 16px;
+            Text { text: root.text; color: root.selected ? Colors.background : Colors.text; font-size: 12px; font-weight: 500; }
+        }
+        clicked => { root.clicked(); }
+    }
+}
