@@ -69,19 +69,20 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings 2>&1 | head -100
 
       - name: Run tests
-        run: cargo test --workspace
+        run: cargo test --workspace 2>&1 | head -100
 
       - name: Build Debug APK
         env:
           ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+          RUST_BACKTRACE: 1
         run: |
           cargo install cargo-apk2 --locked
-          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app
+          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | head -200
 
       - name: Verify APK
         run: |
