@@ -1,0 +1,178 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Sign Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 36
+          ndk-version: r27c
+          cmake-version: '3.22.1'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev \
+            libwebkit2gtk-4.0-dev \
+            libssl-dev \
+            pkg-config \
+            clang \
+            lld
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Verify version matches tag
+        run: |
+          TAG_VERSION=${GITHUB_REF_NAME#v}
+          CARGO_VERSION=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
+          echo "Tag version: $TAG_VERSION"
+          echo "Cargo version: $CARGO_VERSION"
+          if [ "$TAG_VERSION" != "$CARGO_VERSION" ]; then
+            echo "Version mismatch! Tag: $TAG_VERSION, Cargo.toml: $CARGO_VERSION"
+            exit 1
+          fi
+
+      - name: Run validation
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+
+      - name: Build Release APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+        run: |
+          cargo install cargo-apk2 --locked
+          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --profile release
+
+      - name: Decode keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+          echo "Keystore decoded"
+          # Verify keystore
+          keytool -list -keystore release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
+
+      - name: Sign APK
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          APK_PATH=$(find target -name "*.apk" -path "*aarch64-linux-android*release*" | head -1)
+          echo "Signing $APK_PATH"
+          jarsigner -verbose \
+            -sigalg SHA256withRSA \
+            -digestalg SHA-256 \
+            -keystore release.keystore \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -keypass "$ANDROID_KEY_PASSWORD" \
+            "$APK_PATH" \
+            "$ANDROID_KEY_ALIAS"
+
+      - name: Verify APK signature
+        run: |
+          APK_PATH=$(find target -name "*.apk" -path "*aarch64-linux-android*release*" | head -1)
+          jarsigner -verify -verbose -certs "$APK_PATH"
+          # Also verify with apksigner
+          $ANDROID_SDK_ROOT/build-tools/*/apksigner verify --print-certs "$APK_PATH"
+
+      - name: Align APK
+        run: |
+          APK_PATH=$(find target -name "*.apk" -path "*aarch64-linux-android*release*" | head -1)
+          ALIGNED_APK="${APK_PATH%.apk}-aligned.apk"
+          $ANDROID_SDK_ROOT/build-tools/*/zipalign -v -p 4 "$APK_PATH" "$ALIGNED_APK"
+          mv "$ALIGNED_APK" "$APK_PATH"
+
+      - name: Verify package identifier
+        run: |
+          APK_PATH=$(find target -name "*.apk" -path "*aarch64-linux-android*release*" | head -1)
+          $ANDROID_SDK_ROOT/build-tools/*/aapt2 dump badging "$APK_PATH" | grep "package: name="
+
+      - name: Generate SHA256 checksum
+        run: |
+          APK_PATH=$(find target -name "*.apk" -path "*aarch64-linux-android*release*" | head -1)
+          sha256sum "$APK_PATH" > "${APK_PATH}.sha256"
+          cat "${APK_PATH}.sha256"
+
+      - name: Generate release notes
+        run: |
+          TAG_VERSION=${GITHUB_REF_NAME#v}
+          cat > release-notes.md << EOF
+          # NoteGoal v${TAG_VERSION}
+
+          ## Changes
+          - See CHANGELOG.md for details
+
+          ## Installation
+          Download \`NoteGoal-v${TAG_VERSION}-arm64-v8a.apk\` and install on your Android device.
+
+          ## Verification
+          SHA256 checksums are provided in \`NoteGoal-v${TAG_VERSION}-SHA256SUMS.txt\`.
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: NoteGoal ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: |
+            target/aarch64-linux-android/release/apk/*.apk
+            target/aarch64-linux-android/release/apk/*.apk.sha256
+          draft: false
+          prerelease: false
+          make_latest: true
+
+      - name: Cleanup keystore
+        if: always()
+        run: |
+          rm -f release.keystore
+          echo "Keystore cleaned up"

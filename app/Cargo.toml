@@ -1,0 +1,58 @@
+[package]
+name = "notegoal-app"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+authors = { workspace = true }
+description = "Slint UI + Android entrypoint for NoteGoal"
+repository = { workspace = true }
+
+[lib]
+crate-type = ["cdylib"]
+name = "app"
+path = "src/main.rs"
+
+[dependencies]
+notegoal-core = { path = "../core" }
+slint = { workspace = true }
+android-activity = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+android-logger = "0.16"
+
+[build-dependencies]
+slint-build = "1.20"
+
+[package.metadata.android]
+package = "com.notegoal.app"
+build_targets = ["aarch64-linux-android"]
+min_sdk_version = 24
+target_sdk_version = 36
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "app"
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN", "android.intent.action.VIEW"]
+categories = ["android.intent.category.LAUNCHER"]
+
+# Permissions for notifications, exact alarms, storage access
+[[package.metadata.android.application.uses_permission]]
+name = "android.permission.POST_NOTIFICATIONS"
+[[package.metadata.android.application.uses_permission]]
+name = "android.permission.SCHEDULE_EXACT_ALARM"
+[[package.metadata.android.application.uses_permission]]
+name = "android.permission.USE_EXACT_ALARM"
+[[package.metadata.android.application.uses_permission]]
+name = "android.permission.RECEIVE_BOOT_COMPLETED"
+[[package.metadata.android.application.uses_permission]]
+name = "android.permission.READ_EXTERNAL_STORAGE"
+[[package.metadata.android.application.uses_permission]]
+name = "android.permission.WRITE_EXTERNAL_STORAGE"

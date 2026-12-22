@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["core", "app"]
+default-members = ["core", "app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["NoteGoal Contributors"]
+description = "Rust-powered Android notes & goal tracking app"
+repository = "https://github.com/notegoal/notegoal"
+
+[workspace.dependencies]
+slint = { version = "1.20", features = ["backend-android-activity-06"] }
+android-activity = "0.6"
+rusqlite = { version = "0.31", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.0", features = ["serde", "v4"] }
+anyhow = "1.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+android-logger = "0.16"
