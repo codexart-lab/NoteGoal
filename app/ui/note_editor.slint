@@ -1,0 +1,212 @@
+// Note Editor Component
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+import { Colors, NoteData, ScreenVariant } from "../src/main.slint";
+
+export component NoteEditor inherits Rectangle {
+    background: Colors.background;
+    width: 360px;
+    height: 100%;
+    property<NoteData> note;
+    property<bool> is_new: true;
+    property<string> title_text: "";
+    property<string> content_text: "";
+    property<int> char_count: 0;
+    property<bool> show_delete_confirm: false;
+
+    callback navigate(ScreenVariant);
+    callback save_note(NoteData);
+    callback delete_note(NoteData);
+    callback go_back();
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top bar
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 60px;
+            padding: 0 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                TouchArea {
+                    Rectangle { padding: 8px; Text { text: "←"; font-size: 20px; color: Colors.text; } }
+                    clicked => {
+                        root.save_changes();
+                        root.go_back();
+                    }
+                }
+                VerticalLayout {
+                    width: 100%;
+                    Text {
+                        text: root.is_new ? "New Note" : "Edit Note";
+                        color: Colors.text;
+                        font-size: 18px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: "{root.char_count} characters";
+                        color: Colors.text-secondary;
+                        font-size: 12px;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: right;
+                    // Pin button
+                    TouchArea {
+                        Rectangle {
+                            background: root.note.is_pinned ? Colors.accent : Colors.elevated;
+                            border-radius: 8px;
+                            padding: 8px;
+                            Text { text: "📌"; font-size: 16px; color: root.note.is_pinned ? Colors.background : Colors.text; }
+                        }
+                        clicked => { root.note.is_pinned = !root.note.is_pinned; }
+                    }
+                    // Favourite button
+                    TouchArea {
+                        Rectangle {
+                            background: root.note.is_favourite ? Colors.accent : Colors.elevated;
+                            border-radius: 8px;
+                            padding: 8px;
+                            Text { text: "⭐"; font-size: 16px; color: root.note.is_favourite ? Colors.background : Colors.text; }
+                        }
+                        clicked => { root.note.is_favourite = !root.note.is_favourite; }
+                    }
+                    // Delete button
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 8px;
+                            padding: 8px;
+                            Text { text: "🗑️"; font-size: 16px; color: Colors.error; }
+                        }
+                        clicked => { root.show_delete_confirm = true; }
+                    }
+                }
+            }
+        }
+
+        // Editor area
+        ScrollView {
+            VerticalLayout {
+                spacing: 12px;
+                padding: 16px;
+
+                // Title field
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    TextInput {
+                        text: root.title_text;
+                        placeholder: "Title (optional)";
+                        background: Colors.transparent;
+                        color: Colors.text;
+                        font-size: 20px;
+                        font-weight: 500;
+                        edited => { root.title_text = self.text; root.update_char_count(); }
+                    }
+                }
+
+                // Content field
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    min-height: 300px;
+                    TextInput {
+                        text: root.content_text;
+                        placeholder: "Start writing... (Markdown supported)";
+                        background: Colors.transparent;
+                        color: Colors.text;
+                        font-size: 16px;
+                        multiline: true;
+                        wrap: true;
+                        edited => { root.content_text = self.text; root.update_char_count(); }
+                    }
+                }
+
+                // Markdown preview placeholder
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 12px;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text { text: "👁️ Preview"; color: Colors.text; font-size: 14px; }
+                        HorizontalLayout { alignment: right; }
+                    }
+                }
+            }
+        }
+
+        // Delete confirmation dialog (overlay)
+        if (root.show_delete_confirm) : Rectangle {
+            background: #00000080;
+            width: 100%;
+            height: 100%;
+            TouchArea {
+                Rectangle {
+                    background: Colors.surface;
+                    border-radius: 16px;
+                    margin: 40px;
+                    padding: 24px;
+                    VerticalLayout {
+                        spacing: 16px;
+                        alignment: center;
+                        Text { text: "Delete Note?"; color: Colors.text; font-size: 18px; font-weight: 600; }
+                        Text { text: "This will move the note to deleted items. You can restore it later."; color: Colors.text-secondary; font-size: 14px; }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Button {
+                                text: "Cancel";
+                                background: Colors.elevated;
+                                color: Colors.text;
+                                padding: 12px 24px;
+                                border-radius: 8px;
+                                clicked => { root.show_delete_confirm = false; }
+                            }
+                            Button {
+                                text: "Delete";
+                                background: Colors.error;
+                                color: Colors.text;
+                                padding: 12px 24px;
+                                border-radius: 8px;
+                                clicked => { root.delete_note(root.note); root.show_delete_confirm = false; }
+                            }
+                        }
+                    }
+                }
+                clicked => { root.show_delete_confirm = false; } // Tap outside to dismiss
+            }
+        }
+    }
+
+    function update_char_count() {
+        root.char_count = root.content_text.length + root.title_text.length;
+        root.note.title = root.title_text;
+        root.note.content = root.content_text;
+        root.note.updated_at = DateTime.now();
+    }
+
+    function save_changes() {
+        root.note.title = root.title_text;
+        root.note.content = root.content_text;
+        root.note.updated_at = DateTime.now();
+        root.save_note(root.note);
+    }
+}
+
+struct DateTime {
+    static function now() -> string {
+        return "2024-12-22T12:00:00Z"; // Placeholder
+    }
+}

@@ -1,0 +1,242 @@
+// Notes List Screen Component
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+import { Colors, NoteData, ScreenVariant } from "../src/main.slint";
+
+export component NotesScreen inherits Rectangle {
+    background: Colors.background;
+    width: 360px;
+    height: 100%;
+    property<NoteData[]> notes: [];
+    property<bool> show_editor: false;
+    property<bool> show_delete_confirm: false;
+    property<NoteData> note_to_delete;
+
+    callback navigate(ScreenVariant);
+    callback create_note();
+    callback edit_note(NoteData);
+    callback delete_note(NoteData);
+    callback toggle_pin(NoteData);
+    callback toggle_favourite(NoteData);
+    callback search_notes(string);
+    callback restore_note(NoteData);
+
+    property<string> search_query: "";
+    property<int> current_tab: 0;
+
+    property<NoteData[]> pinned_notes: [for note in self.notes : if (note.is_pinned) note];
+    property<NoteData[]> favourite_notes: [for note in self.notes : if (note.is_favourite) note];
+    property<NoteData[]> deleted_notes: [for note in self.notes : if (note.deleted_at != "") note];
+
+    property<NoteData[]> filtered_notes: [
+        for note in self.notes : if (self.search_query == "" ||
+            note.title.to_lowercase().contains(self.search_query.to_lowercase()) ||
+            note.content.to_lowercase().contains(self.search_query.to_lowercase())
+        ) note
+    ];
+
+    property<NoteData[]> display_notes: [
+        if (root.current_tab == 0) root.filtered_notes
+        else if (root.current_tab == 1) root.pinned_notes
+        else if (root.current_tab == 2) root.favourite_notes
+        else root.deleted_notes
+    ];
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Search bar
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 60px;
+            padding: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    background: Colors.elevated;
+                    border-radius: 8px;
+                    width: 100%;
+                    HorizontalLayout {
+                        padding: 0 12px;
+                        Text { text: "🔍"; color: Colors.text-secondary; font-size: 16px; }
+                        TextInput {
+                            text: root.search_query;
+                            placeholder: "Search notes...";
+                            background: Colors.transparent;
+                            color: Colors.text;
+                            font-size: 16px;
+                            edited => { root.search_query = self.text; }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Tabs
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 48px;
+            HorizontalLayout {
+                TabButton { text: "All"; selected: root.current_tab == 0; clicked => { root.current_tab = 0; } }
+                TabButton { text: "Pinned"; selected: root.current_tab == 1; clicked => { root.current_tab = 1; } }
+                TabButton { text: "Favourite"; selected: root.current_tab == 2; clicked => { root.current_tab = 2; } }
+                TabButton { text: "Deleted"; selected: root.current_tab == 3; clicked => { root.current_tab = 3; } }
+            }
+        }
+
+        // Notes list
+        ScrollView {
+            VerticalLayout {
+                spacing: 8px;
+                padding: 16px;
+
+                for note in root.display_notes : NoteItem {
+                    note: note,
+                    is_deleted_tab: root.current_tab == 3,
+                    on_edit => { root.edit_note(note); },
+                    on_delete => { root.delete_note(note); },
+                    on_pin => { root.toggle_pin(note); },
+                    on_favourite => { root.toggle_favourite(note); },
+                    on_restore => { root.restore_note(note); },
+                }
+
+                // Empty state
+                if (root.display_notes.length == 0) : Rectangle {
+                    background: Colors.transparent;
+                    height: 200px;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 16px;
+                        Text { text: root.current_tab == 3 ? "🗑️" : "📝"; font-size: 48px; color: Colors.text-secondary; }
+                        Text {
+                            text: root.current_tab == 3 ? "No deleted notes" : "No notes yet";
+                            color: Colors.text-secondary;
+                            font-size: 16px;
+                        }
+                        if (root.current_tab != 3) : TouchArea {
+                            Rectangle {
+                                background: Colors.accent;
+                                border-radius: 8px;
+                                padding: 12px 24px;
+                                Text { text: "Create Note"; color: Colors.background; font-size: 14px; font-weight: 500; }
+                            }
+                            clicked => { root.create_note(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component NoteItem {
+    property<NoteData> note;
+    property<bool> is_deleted_tab: false;
+    callback on_edit(NoteData);
+    callback on_delete(NoteData);
+    callback on_pin(NoteData);
+    callback on_favourite(NoteData);
+    callback on_restore(NoteData);
+
+    height: 100px;
+    TouchArea {
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: root.note.is_pinned ? Colors.accent : Colors.border;
+            border-radius: 12px;
+            padding: 12px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    spacing: 4px;
+                    alignment: center;
+                    if (root.note.is_pinned) : Text { text: "📌"; font-size: 16px; }
+                    if (root.note.is_favourite) : Text { text: "⭐"; font-size: 16px; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: root.note.title != "" ? root.note.title : "(Untitled)";
+                        color: Colors.text;
+                        font-size: 16px;
+                        font-weight: 500;
+                    }
+                    Text {
+                        text: root.note.content;
+                        color: Colors.text-secondary;
+                        font-size: 13px;
+                        max-lines: 2;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.note.updated_at.length > 10 ? root.note.updated_at.slice(0, 10) : root.note.updated_at;
+                            color: Colors.text-secondary;
+                            font-size: 11px;
+                        }
+                        if (root.note.category_id != "") : Rectangle {
+                            background: Colors.accent;
+                            border-radius: 4px;
+                            padding: 0 6px;
+                            Text { text: "General"; color: Colors.background; font-size: 10px; }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    if (!root.is_deleted_tab) : TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "✏️"; font-size: 16px; }
+                        }
+                        clicked => { root.on_edit(root.note); }
+                    }
+                    if (!root.is_deleted_tab) : TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "🗑️"; font-size: 16px; color: Colors.error; }
+                        }
+                        clicked => { root.on_delete(root.note); }
+                    } else : TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "↩️"; font-size: 16px; }
+                        }
+                        clicked => { root.on_restore(root.note); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component TabButton {
+    property<string> text;
+    property<bool> selected: false;
+    width: 90px;
+    height: 48px;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? Colors.accent : Colors.transparent;
+            border-radius: 8px;
+            margin: 4px;
+            VerticalLayout {
+                alignment: center;
+                Text { text: root.text; color: root.selected ? Colors.background : Colors.text-secondary; font-size: 12px; font-weight: 500; }
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
