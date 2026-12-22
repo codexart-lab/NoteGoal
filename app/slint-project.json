@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "components": {
+    "AppWindow": {
+      "file": "ui/app.slint",
+      "component": "AppWindow"
+    },
+    "NotesScreen": {
+      "file": "ui/notes.slint",
+      "component": "NotesScreen"
+    },
+    "NoteEditor": {
+      "file": "ui/note_editor.slint",
+      "component": "NoteEditor"
+    },
+    "GoalsScreen": {
+      "file": "ui/goals.slint",
+      "component": "GoalsScreen"
+    },
+    "GoalEditor": {
+      "file": "ui/goal_editor.slint",
+      "component": "GoalEditor"
+    },
+    "HabitsScreen": {
+      "file": "ui/habits.slint",
+      "component": "HabitsScreen"
+    },
+    "HabitEditor": {
+      "file": "ui/habit_editor.slint",
+      "component": "HabitEditor"
+    }
+  }
+}

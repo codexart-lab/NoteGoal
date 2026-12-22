@@ -1,6 +1,6 @@
 // Note Editor Component
 import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
-import { Colors, NoteData, ScreenVariant } from "../src/main.slint";
+import { Colors, NoteData, ScreenVariant } from "app.slint";
 
 export component NoteEditor inherits Rectangle {
     background: Colors.background;
@@ -185,7 +185,7 @@ export component NoteEditor inherits Rectangle {
                         }
                     }
                 }
-                clicked => { root.show_delete_confirm = false; } // Tap outside to dismiss
+                clicked => { root.show_delete_confirm = false; }
             }
         }
     }
@@ -207,6 +207,6 @@ export component NoteEditor inherits Rectangle {
 
 struct DateTime {
     static function now() -> string {
-        return "2024-12-22T12:00:00Z"; // Placeholder
+        return "2024-12-22T12:00:00Z";
     }
 }

@@ -1,25 +1,12 @@
 // Notes List Screen Component
 import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
-import { Colors, NoteData, ScreenVariant } from "../src/main.slint";
+import { Colors, NoteData, ScreenVariant } from "app.slint";
 
 export component NotesScreen inherits Rectangle {
     background: Colors.background;
     width: 360px;
     height: 100%;
     property<NoteData[]> notes: [];
-    property<bool> show_editor: false;
-    property<bool> show_delete_confirm: false;
-    property<NoteData> note_to_delete;
-
-    callback navigate(ScreenVariant);
-    callback create_note();
-    callback edit_note(NoteData);
-    callback delete_note(NoteData);
-    callback toggle_pin(NoteData);
-    callback toggle_favourite(NoteData);
-    callback search_notes(string);
-    callback restore_note(NoteData);
-
     property<string> search_query: "";
     property<int> current_tab: 0;
 
@@ -40,6 +27,15 @@ export component NotesScreen inherits Rectangle {
         else if (root.current_tab == 2) root.favourite_notes
         else root.deleted_notes
     ];
+
+    callback navigate(ScreenVariant);
+    callback create_note();
+    callback edit_note(NoteData);
+    callback delete_note(NoteData);
+    callback toggle_pin(NoteData);
+    callback toggle_favourite(NoteData);
+    callback search_notes(string);
+    callback restore_note(NoteData);
 
     VerticalLayout {
         spacing: 0px;

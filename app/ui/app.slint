@@ -1,0 +1,318 @@
+// NoteGoal Main Application UI
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+
+export global Colors {
+    background: #101114,
+    surface: #191B20,
+    elevated: #22252B,
+    accent: #A3E635,
+    text: #F5F5F5,
+    text-secondary: #A1A1AA,
+    border: #30333A,
+    error: #EF4444,
+}
+
+// Screen variants for navigation
+export enum ScreenVariant {
+    Dashboard,
+    Notes,
+    Goals,
+    Habits,
+    Calendar,
+    Settings,
+    NoteEditor,
+    GoalEditor,
+    HabitEditor,
+}
+
+// Data structures
+export struct NoteData {
+    id: string,
+    title: string,
+    content: string,
+    is_pinned: bool,
+    is_favourite: bool,
+    category_id: string,
+    created_at: string,
+    updated_at: string,
+    deleted_at: string,
+    is_new: bool,
+}
+
+export struct GoalData {
+    id: string,
+    title: string,
+    description: string,
+    goal_type: string,
+    priority: int,
+    start_date: string,
+    target_date: string,
+    status: string,
+    progress: int,
+    created_at: string,
+    updated_at: string,
+}
+
+export struct HabitData {
+    id: string,
+    name: string,
+    description: string,
+    frequency: string,
+    current_streak: int,
+    longest_streak: int,
+    completion_percentage: int,
+    total_completed: int,
+    total_days: int,
+    completed_today: bool,
+    archived: bool,
+    created_at: string,
+}
+
+// Import external components
+export component NotesScreen from "notes.slint";
+export component NoteEditor from "note_editor.slint";
+export component GoalsScreen from "goals.slint";
+export component GoalEditor from "goal_editor.slint";
+export component HabitsScreen from "habits.slint";
+export component HabitEditor from "habit_editor.slint";
+
+export component AppWindow inherits Window {
+    width: 360px;
+    height: 640px;
+    background: Colors.background;
+
+    property<ScreenVariant> current_screen: ScreenVariant.Dashboard;
+    property<string> greeting: "Good morning";
+    property<string> current_date: "December 22, 2024";
+    property<int> today_goals_count: 0;
+    property<int> completed_goals_count: 0;
+    property<int> pending_goals_count: 0;
+    property<int> active_habits_count: 0;
+    property<int> daily_progress: 0;
+    property<int> current_streak: 0;
+    property<int> recent_notes_count: 0;
+
+    // Child components
+    property<NotesScreen> notes_screen;
+    property<NoteEditor> note_editor;
+    property<GoalsScreen> goals_screen;
+    property<GoalEditor> goal_editor;
+    property<HabitsScreen> habits_screen;
+    property<HabitEditor> habit_editor;
+
+    callback navigate(ScreenVariant);
+    callback create_note();
+    callback create_goal();
+    callback create_habit();
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Top bar with greeting and date
+        Rectangle {
+            background: Colors.surface;
+            border-width: 0px;
+            height: 80px;
+            HorizontalLayout {
+                spacing: 16px;
+                padding: 16px;
+                Text {
+                    text: root.greeting;
+                    color: Colors.text;
+                    font-size: 24px;
+                    font-weight: 600;
+                }
+                HorizontalLayout {
+                    alignment: right;
+                    Text {
+                        text: root.current_date;
+                        color: Colors.text-secondary;
+                        font-size: 14px;
+                    }
+                }
+            }
+        }
+
+        // Main content area - screen switcher
+        Rectangle {
+            background: Colors.background;
+            property<ScreenVariant> active_screen: root.current_screen;
+
+            // Dashboard
+            if (root.current_screen == ScreenVariant.Dashboard) : VerticalLayout {
+                spacing: 16px;
+                padding: 16px;
+
+                // Stats cards row
+                HorizontalLayout {
+                    spacing: 12px;
+                    StatCard { title: "Today's Goals"; value: root.today_goals_count; accent: Colors.accent; }
+                    StatCard { title: "Completed"; value: root.completed_goals_count; accent: #3B82F6; }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    StatCard { title: "Pending"; value: root.pending_goals_count; accent: #F59E0B; }
+                    StatCard { title: "Active Habits"; value: root.active_habits_count; accent: #EC4899; }
+                }
+
+                // Progress section
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 16px;
+                    VerticalLayout {
+                        spacing: 8px;
+                        HorizontalLayout {
+                            Text { text: "Daily Progress"; color: Colors.text; font-size: 16px; font-weight: 500; }
+                            HorizontalLayout { alignment: right; Text { text: "{root.daily_progress}%"; color: Colors.accent; font-size: 16px; font-weight: 600; } }
+                        }
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 4px;
+                            height: 8px;
+                            HorizontalLayout {
+                                Rectangle {
+                                    background: Colors.accent;
+                                    border-radius: 4px;
+                                    width: root.daily_progress * 3px;
+                                }
+                            }
+                        }
+                        Text { text: "Streak: {root.current_streak} days"; color: Colors.text-secondary; font-size: 14px; }
+                    }
+                }
+
+                // Quick actions
+                Text { text: "Quick Add"; color: Colors.text; font-size: 18px; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 12px;
+                    QuickActionButton { text: "Note"; icon: "📝"; clicked => { root.create_note(); } }
+                    QuickActionButton { text: "Goal"; icon: "🎯"; clicked => { root.create_goal(); } }
+                    QuickActionButton { text: "Habit"; icon: "🔄"; clicked => { root.create_habit(); } }
+                }
+
+                // Recent notes
+                Text { text: "Recent Notes ({root.recent_notes_count})"; color: Colors.text; font-size: 18px; font-weight: 600; }
+                Rectangle {
+                    background: Colors.surface;
+                    border-width: 1px;
+                    border-color: Colors.border;
+                    border-radius: 12px;
+                    padding: 16px;
+                    Text { text: "No notes yet. Tap \"Note\" to create your first note."; color: Colors.text-secondary; font-size: 14px; }
+                }
+            }
+
+            // Notes Screen
+            if (root.current_screen == ScreenVariant.Notes) : root.notes_screen {}
+
+            // Goals Screen
+            if (root.current_screen == ScreenVariant.Goals) : root.goals_screen {}
+
+            // Habits Screen
+            if (root.current_screen == ScreenVariant.Habits) : root.habits_screen {}
+
+            // Calendar Screen (placeholder)
+            if (root.current_screen == ScreenVariant.Calendar) : Rectangle {
+                background: Colors.background;
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 16px;
+                    Text { text: "📅"; font-size: 48px; color: Colors.text-secondary; }
+                    Text { text: "Calendar - Coming Soon"; color: Colors.text-secondary; font-size: 16px; }
+                }
+            }
+
+            // Note Editor
+            if (root.current_screen == ScreenVariant.NoteEditor) : root.note_editor {}
+
+            // Goal Editor
+            if (root.current_screen == ScreenVariant.GoalEditor) : root.goal_editor {}
+
+            // Habit Editor
+            if (root.current_screen == ScreenVariant.HabitEditor) : root.habit_editor {}
+        }
+
+        // Bottom navigation
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 72px;
+            HorizontalLayout {
+                spacing: 0px;
+                NavItem { text: "Home"; icon: "🏠"; selected: root.current_screen == ScreenVariant.Dashboard; clicked => { root.navigate(ScreenVariant.Dashboard); } }
+                NavItem { text: "Notes"; icon: "📝"; selected: root.current_screen == ScreenVariant.Notes; clicked => { root.navigate(ScreenVariant.Notes); } }
+                NavItem { text: "Goals"; icon: "🎯"; selected: root.current_screen == ScreenVariant.Goals; clicked => { root.navigate(ScreenVariant.Goals); } }
+                NavItem { text: "Habits"; icon: "🔄"; selected: root.current_screen == ScreenVariant.Habits; clicked => { root.navigate(ScreenVariant.Habits); } }
+                NavItem { text: "Cal"; icon: "📅"; selected: root.current_screen == ScreenVariant.Calendar; clicked => { root.navigate(ScreenVariant.Calendar); } }
+            }
+        }
+    }
+}
+
+export component StatCard {
+    property<string> title;
+    property<int> value;
+    property<color> accent;
+    width: 160px;
+    height: 80px;
+    Rectangle {
+        background: Colors.surface;
+        border-width: 1px;
+        border-color: Colors.border;
+        border-radius: 12px;
+        VerticalLayout {
+            padding: 12px;
+            spacing: 4px;
+            Text { text: root.title; color: Colors.text-secondary; font-size: 12px; }
+            Text { text: "{root.value}"; color: root.accent; font-size: 28px; font-weight: 700; }
+        }
+    }
+}
+
+export component QuickActionButton {
+    property<string> text;
+    property<string> icon;
+    width: 100px;
+    height: 90px;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            border-radius: 16px;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text { text: root.icon; font-size: 28px; }
+                Text { text: root.text; color: Colors.text; font-size: 14px; font-weight: 500; }
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+export component NavItem {
+    property<string> text;
+    property<string> icon;
+    property<bool> selected;
+    width: 72px;
+    height: 72px;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? Colors.accent : Colors.transparent;
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                Text { text: root.icon; font-size: 22px; color: root.selected ? Colors.background : Colors.text-secondary; }
+                Text { text: root.text; font-size: 10px; color: root.selected ? Colors.background : Colors.text-secondary; }
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}

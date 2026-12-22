@@ -1,6 +1,6 @@
 // Goal Editor Component
 import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
-import { Colors, GoalData, ScreenVariant } from "../src/main.slint";
+import { Colors, GoalData, ScreenVariant } from "app.slint";
 
 export component GoalEditor inherits Rectangle {
     background: Colors.background;
@@ -11,8 +11,8 @@ export component GoalEditor inherits Rectangle {
     property<string> title_text: "";
     property<string> description_text: "";
     property<int> progress_value: 0;
-    property<int> priority_index: 0; // 0=Low, 1=Medium, 2=High
-    property<int> type_index: 0; // 0=Daily, 1=Weekly, 2=Monthly, 3=Long-term
+    property<int> priority_index: 0;
+    property<int> type_index: 0;
 
     callback navigate(ScreenVariant);
     callback save_goal(GoalData);
@@ -50,7 +50,6 @@ export component GoalEditor inherits Rectangle {
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: right;
-                    // Delete button
                     TouchArea {
                         Rectangle {
                             background: Colors.elevated;
@@ -147,7 +146,7 @@ export component GoalEditor inherits Rectangle {
                     }
                 }
 
-                // Date pickers (simplified - using text input for now)
+                // Date pickers
                 Rectangle {
                     background: Colors.surface;
                     border-width: 1px;
@@ -183,7 +182,7 @@ export component GoalEditor inherits Rectangle {
                     }
                 }
 
-                // Progress slider
+                // Progress
                 Rectangle {
                     background: Colors.surface;
                     border-width: 1px;
@@ -208,7 +207,6 @@ export component GoalEditor inherits Rectangle {
                                 }
                             }
                         }
-                        // Simulated slider (touch to increment)
                         TouchArea {
                             Rectangle { height: 40px; }
                             clicked => { root.progress_value = (root.progress_value + 10) % 110; }

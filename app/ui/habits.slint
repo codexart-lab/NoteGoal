@@ -1,6 +1,6 @@
 // Habits Screen Component
 import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
-import { Colors, HabitData, ScreenVariant } from "../src/main.slint";
+import { Colors, HabitData, ScreenVariant } from "app.slint";
 
 export component HabitsScreen inherits Rectangle {
     background: Colors.background;
@@ -24,7 +24,7 @@ export component HabitsScreen inherits Rectangle {
     VerticalLayout {
         spacing: 0px;
 
-        // Header with tabs
+        // Tabs
         Rectangle {
             background: Colors.surface;
             border-width: 1px;
@@ -116,7 +116,6 @@ component HabitItem {
                 spacing: 8px;
                 HorizontalLayout {
                     spacing: 12px;
-                    // Streak indicator
                     Rectangle {
                         background: Colors.elevated;
                         border-radius: 16px;
@@ -145,7 +144,6 @@ component HabitItem {
                     }
                     HorizontalLayout { alignment: right; }
                 }
-                // Check-in button
                 if (!root.is_archived && !root.habit.completed_today) : TouchArea {
                     Rectangle {
                         background: Colors.accent;
@@ -160,7 +158,6 @@ component HabitItem {
                     }
                     clicked => { root.on_check_in(root.habit); }
                 }
-                // Archived state
                 if (root.habit.completed_today) : Text {
                     text: "✓ Completed today";
                     color: Colors.accent;
@@ -172,7 +169,6 @@ component HabitItem {
                     color: Colors.text-secondary;
                     font-size: 14px;
                 }
-                // Actions
                 HorizontalLayout {
                     alignment: right;
                     spacing: 8px;

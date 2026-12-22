@@ -1,6 +1,6 @@
 // Habit Editor Component
 import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
-import { Colors, HabitData, ScreenVariant } from "../src/main.slint";
+import { Colors, HabitData, ScreenVariant } from "app.slint";
 
 export component HabitEditor inherits Rectangle {
     background: Colors.background;
@@ -10,7 +10,7 @@ export component HabitEditor inherits Rectangle {
     property<bool> is_new: true;
     property<string> name_text: "";
     property<string> description_text: "";
-    property<int> frequency_index: 0; // 0=Daily, 1=Weekly, 2=Monthly
+    property<int> frequency_index: 0;
 
     callback navigate(ScreenVariant);
     callback save_habit(HabitData);
@@ -48,7 +48,6 @@ export component HabitEditor inherits Rectangle {
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: right;
-                    // Delete button
                     TouchArea {
                         Rectangle {
                             background: Colors.elevated;
@@ -125,7 +124,7 @@ export component HabitEditor inherits Rectangle {
                     }
                 }
 
-                // Stats preview (for existing habits)
+                // Stats preview
                 if (!root.is_new) : Rectangle {
                     background: Colors.surface;
                     border-width: 1px;

@@ -1,13 +1,13 @@
 // Goals List Screen Component
 import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
-import { Colors, GoalData, ScreenVariant } from "../src/main.slint";
+import { Colors, GoalData, ScreenVariant } from "app.slint";
 
 export component GoalsScreen inherits Rectangle {
     background: Colors.background;
     width: 360px;
     height: 100%;
     property<GoalData[]> goals: [];
-    property<int> current_tab: 0; // 0=All, 1=Pending, 2=Completed, 3=Overdue
+    property<int> current_tab: 0;
 
     property<GoalData[]> pending_goals: [for goal in self.goals : if (goal.status == "pending" || goal.status == "in_progress") goal];
     property<GoalData[]> completed_goals: [for goal in self.goals : if (goal.status == "completed") goal];
@@ -29,7 +29,7 @@ export component GoalsScreen inherits Rectangle {
     VerticalLayout {
         spacing: 0px;
 
-        // Header with tabs
+        // Tabs
         Rectangle {
             background: Colors.surface;
             border-width: 1px;
@@ -119,7 +119,6 @@ component GoalItem {
                 spacing: 8px;
                 HorizontalLayout {
                     spacing: 12px;
-                    // Progress ring placeholder
                     Rectangle {
                         background: Colors.elevated;
                         border-radius: 16px;
@@ -143,14 +142,12 @@ component GoalItem {
                     }
                     HorizontalLayout { alignment: right; }
                 }
-                // Description
                 if (root.goal.description != "") : Text {
                     text: root.goal.description;
                     color: Colors.text-secondary;
                     font-size: 13px;
                     max-lines: 2;
                 }
-                // Actions
                 HorizontalLayout {
                     alignment: right;
                     spacing: 8px;

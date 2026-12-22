@@ -8,8 +8,12 @@ description = "Slint UI + Android entrypoint for NoteGoal"
 repository = { workspace = true }
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["lib", "cdylib"]
 name = "app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "notegoal"
 path = "src/main.rs"
 
 [dependencies]
@@ -24,6 +28,9 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 android-logger = "0.16"
+
+[build-dependencies]
+slint-build = { version = "1.20", default-features = false, features = ["std"] }
 
 [package.metadata.android]
 package = "com.notegoal.app"
