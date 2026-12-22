@@ -1,0 +1,208 @@
+// Goals List Screen Component
+import { Button, Text, VerticalLayout, HorizontalLayout, Rectangle, TouchArea, TextInput, ScrollView } from "std-widgets.slint";
+import { Colors, GoalData, ScreenVariant } from "../src/main.slint";
+
+export component GoalsScreen inherits Rectangle {
+    background: Colors.background;
+    width: 360px;
+    height: 100%;
+    property<GoalData[]> goals: [];
+    property<int> current_tab: 0; // 0=All, 1=Pending, 2=Completed, 3=Overdue
+
+    property<GoalData[]> pending_goals: [for goal in self.goals : if (goal.status == "pending" || goal.status == "in_progress") goal];
+    property<GoalData[]> completed_goals: [for goal in self.goals : if (goal.status == "completed") goal];
+    property<GoalData[]> overdue_goals: [for goal in self.goals : if (goal.status == "overdue") goal];
+
+    property<GoalData[]> display_goals: [
+        if (root.current_tab == 0) root.goals
+        else if (root.current_tab == 1) root.pending_goals
+        else if (root.current_tab == 2) root.completed_goals
+        else root.overdue_goals
+    ];
+
+    callback navigate(ScreenVariant);
+    callback create_goal();
+    callback edit_goal(GoalData);
+    callback delete_goal(GoalData);
+    callback complete_goal(GoalData);
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // Header with tabs
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: Colors.border;
+            height: 48px;
+            HorizontalLayout {
+                TabButton { text: "All"; selected: root.current_tab == 0; clicked => { root.current_tab = 0; } }
+                TabButton { text: "Active"; selected: root.current_tab == 1; clicked => { root.current_tab = 1; } }
+                TabButton { text: "Completed"; selected: root.current_tab == 2; clicked => { root.current_tab = 2; } }
+                TabButton { text: "Overdue"; selected: root.current_tab == 3; clicked => { root.current_tab = 3; } }
+            }
+        }
+
+        // Goals list
+        ScrollView {
+            VerticalLayout {
+                spacing: 12px;
+                padding: 16px;
+
+                for goal in root.display_goals : GoalItem {
+                    goal: goal,
+                    on_edit => { root.edit_goal(goal); },
+                    on_delete => { root.delete_goal(goal); },
+                    on_complete => { root.complete_goal(goal); },
+                }
+
+                // Empty state
+                if (root.display_goals.length == 0) : Rectangle {
+                    background: Colors.transparent;
+                    height: 200px;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 16px;
+                        Text { text: "🎯"; font-size: 48px; color: Colors.text-secondary; }
+                        Text { text: "No goals yet"; color: Colors.text-secondary; font-size: 16px; }
+                        TouchArea {
+                            Rectangle {
+                                background: Colors.accent;
+                                border-radius: 8px;
+                                padding: 12px 24px;
+                                Text { text: "Create Goal"; color: Colors.background; font-size: 14px; font-weight: 500; }
+                            }
+                            clicked => { root.create_goal(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // FAB
+        Rectangle {
+            width: 360px;
+            height: 80px;
+            HorizontalLayout {
+                alignment: right;
+                padding: 0 16px;
+                TouchArea {
+                    Rectangle {
+                        background: Colors.accent;
+                        border-radius: 28px;
+                        width: 56px;
+                        height: 56px;
+                        HorizontalLayout { alignment: center; Text { text: "+"; color: Colors.background; font-size: 28px; font-weight: 600; } }
+                    }
+                    clicked => { root.create_goal(); }
+                }
+            }
+        }
+    }
+}
+
+component GoalItem {
+    property<GoalData> goal;
+    callback on_edit(GoalData);
+    callback on_delete(GoalData);
+    callback on_complete(GoalData);
+
+    height: 120px;
+    TouchArea {
+        Rectangle {
+            background: Colors.surface;
+            border-width: 1px;
+            border-color: root.goal.status == "completed" ? #3B82F6 : (root.goal.status == "overdue" ? Colors.error : Colors.border);
+            border-radius: 12px;
+            padding: 16px;
+            VerticalLayout {
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    // Progress ring placeholder
+                    Rectangle {
+                        background: Colors.elevated;
+                        border-radius: 16px;
+                        width: 32px;
+                        height: 32px;
+                        HorizontalLayout { alignment: center; Text { text: "{root.goal.progress}%"; color: Colors.accent; font-size: 10px; font-weight: 600; } }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text {
+                            text: root.goal.title;
+                            color: Colors.text;
+                            font-size: 16px;
+                            font-weight: 500;
+                        }
+                        Text {
+                            text: "Due: {root.goal.target_date} • {root.goal.goal_type}";
+                            color: Colors.text-secondary;
+                            font-size: 12px;
+                        }
+                    }
+                    HorizontalLayout { alignment: right; }
+                }
+                // Description
+                if (root.goal.description != "") : Text {
+                    text: root.goal.description;
+                    color: Colors.text-secondary;
+                    font-size: 13px;
+                    max-lines: 2;
+                }
+                // Actions
+                HorizontalLayout {
+                    alignment: right;
+                    spacing: 8px;
+                    if (root.goal.status != "completed") : TouchArea {
+                        Rectangle {
+                            background: Colors.accent;
+                            border-radius: 6px;
+                            padding: 8px 16px;
+                            Text { text: "Complete"; color: Colors.background; font-size: 12px; font-weight: 500; }
+                        }
+                        clicked => { root.on_complete(root.goal); }
+                    }
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "✏️"; font-size: 16px; }
+                        }
+                        clicked => { root.on_edit(root.goal); }
+                    }
+                    TouchArea {
+                        Rectangle {
+                            background: Colors.elevated;
+                            border-radius: 6px;
+                            padding: 8px;
+                            Text { text: "🗑️"; font-size: 16px; color: Colors.error; }
+                        }
+                        clicked => { root.on_delete(root.goal); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component TabButton {
+    property<string> text;
+    property<bool> selected: false;
+    width: 90px;
+    height: 48px;
+    callback clicked;
+    TouchArea {
+        Rectangle {
+            background: root.selected ? Colors.accent : Colors.transparent;
+            border-radius: 8px;
+            margin: 4px;
+            VerticalLayout {
+                alignment: center;
+                Text { text: root.text; color: root.selected ? Colors.background : Colors.text-secondary; font-size: 12px; font-weight: 500; }
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
