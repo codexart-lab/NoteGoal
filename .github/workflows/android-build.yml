@@ -83,7 +83,14 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Install cargo-apk2
-        run: cargo install cargo-apk2 --locked 2>&1 | tail -20
+        run: |
+          cargo install cargo-apk2 --locked 2>&1 | tail -30
+          which cargo-apk2
+          cargo-apk2 --version
+
+      - name: Verify cargo-apk2
+        run: |
+          cargo apk2 --help
 
       - name: Build Debug APK
         env:
@@ -93,7 +100,7 @@ jobs:
           RUST_BACKTRACE: 1
         run: |
           echo "=== Starting cargo-apk2 build ==="
-          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | tail -300
+          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | tail -500
 
       - name: Verify APK
         run: |
