@@ -92,7 +92,7 @@ jobs:
         run: |
           cargo apk2 --help
 
-      - name: Build Debug APK
+      - name: Build Debug APK (with verbose output)
         env:
           ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}
@@ -100,7 +100,7 @@ jobs:
           RUST_BACKTRACE: 1
         run: |
           echo "=== Starting cargo-apk2 build ==="
-          cargo apk2 build --target aarch64-linux-android --lib -p notegoal-app --verbose 2>&1 | tail -500
+          cd app && cargo apk2 build --target aarch64-linux-android --lib --verbose 2>&1 | tail -1000
 
       - name: Verify APK
         run: |
